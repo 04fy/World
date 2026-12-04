@@ -28,12 +28,15 @@ jobs:
       - name: Setup Android SDK (use pre-installed)
         run: |
           # Use pre-installed Android SDK on ubuntu-latest
-          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
-          echo "ANDROID_NDK_HOME=/usr/local/lib/android/sdk/ndk/26.3.11579264" >> $GITHUB_ENV
-          # Install missing components if needed
+          export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
           export PATH="${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${PATH}"
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          sdkmanager "platform-tools" "build-tools;34.0.0" "platforms;android-34" "ndk;26.3.11579264"
+          # Find the actual NDK path
+          NDK_PATH=$(find "${ANDROID_SDK_ROOT}/ndk" -maxdepth 1 -type d -name "26.3.11579264" | head -1)
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=${NDK_PATH}" >> $GITHUB_ENV
+          echo "NDK found at: ${NDK_PATH}"
 
       - name: Download Godot 4.3
         run: |
@@ -72,6 +75,7 @@ jobs:
           ls -la "${ANDROID_SDK_ROOT}/" 2>&1 || true
           ls -la "${ANDROID_SDK_ROOT}/platform-tools/" 2>&1 || true
           ls -la "${ANDROID_SDK_ROOT}/build-tools/" 2>&1 || true
+          echo "=== NDK ==="
           ls -la "${ANDROID_NDK_HOME}/" 2>&1 || true
           echo "=== Java SDK ==="
           ls -la /usr/lib/jvm/ 2>&1 || true
