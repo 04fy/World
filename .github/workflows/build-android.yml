@@ -93,6 +93,12 @@ jobs:
           echo "=== Updated export preset ==="
           cat export_presets.cfg
 
+      - name: Validate Android export configuration
+        run: |
+          echo "=== Validating Android export configuration ==="
+          godot --headless --script res://scripts/validate_export.gd 2>&1 | tee validation.log
+          cat validation.log
+
       - name: Export and Verify Android APK
         run: |
           set -x
