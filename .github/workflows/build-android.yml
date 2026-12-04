@@ -55,10 +55,16 @@ jobs:
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000
+          ls -la debug.keystore
+
+      - name: Verify export templates
+        run: |
+          ls -la ~/.local/share/godot/export_templates/
+          ls -la ~/.local/share/godot/export_templates/4.3.stable/
 
       - name: Export Android APK
         run: |
-          godot --headless --export-release "Android" app-debug.apk
+          godot --headless --export-release "Android" app-debug.apk --verbose
 
       - name: Verify APK exists
         run: |
