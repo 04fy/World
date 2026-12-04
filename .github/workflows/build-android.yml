@@ -90,8 +90,6 @@ jobs:
           sed -i 's|config/debug_keystore_user="androiddebugkey"|config/debug_keystore_user=""|' export_presets.cfg
           sed -i 's|config/debug_keystore_password="android"|config/debug_keystore_password=""|' export_presets.cfg
           sed -i 's|config/debug_key_password="android"|config/debug_key_password=""|' export_presets.cfg
-          # Remove XR feature which might not be supported
-          sed -i 's|config/features=\["PCK", "Android", "XR"\]|config/features=["PCK", "Android"]|' export_presets.cfg
           echo "=== Updated export preset ==="
           cat export_presets.cfg
 
