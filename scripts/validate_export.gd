@@ -44,4 +44,5 @@ func _init():
 	else:
 		print("No project errors found")
 	
-	quit(errors.size() > 0 ? 1 : 0)
+	var exit_code = 1 if errors.size() > 0 else 0
+	quit(exit_code)
