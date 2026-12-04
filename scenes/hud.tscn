@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 
-[node name="HUD" type="CanvasLayer" script=1_hud]
+[node name="HUD" type="CanvasLayer" script = ExtResource("1_hud")]
 layer = 10
 
 [node name="SpeedPanel" type="Panel" parent="."]
