@@ -25,6 +25,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y wget unzip openjdk-17-jdk-headless
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          ndk-version: r26d
+          cmdline-tools-version: latest
+
       - name: Download Godot 4.3
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
@@ -37,9 +44,21 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
           mkdir -p ~/.local/share/godot/export_templates/4.3.stable
           unzip -q Godot_v4.3-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.3.stable
+          ls -la ~/.local/share/godot/export_templates/4.3.stable/
 
       - name: Verify Godot installation
         run: godot --version
+
+      - name: Configure Godot editor settings
+        run: |
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.3.tres << 'EOF'
+          [resource]
+          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
+          export/android/android_sdk_path = "${{ env.ANDROID_SDK_ROOT }}"
+          export/android/ndk_path = "${{ env.ANDROID_NDK_HOME }}"
+          export/android/gradle_path = "${{ env.ANDROID_SDK_ROOT }}/cmdline-tools/latest/bin/gradle"
+          EOF
 
       - name: Create debug keystore
         run: |
@@ -53,11 +72,6 @@ jobs:
             -keysize 2048 \
             -validity 10000
           ls -la debug.keystore
-
-      - name: Verify export templates
-        run: |
-          ls -la ~/.local/share/godot/export_templates/
-          ls -la ~/.local/share/godot/export_templates/4.3.stable/
 
       - name: Export Android APK
         run: |
@@ -74,4 +88,3 @@ jobs:
           name: app-debug-apk
           path: app-debug.apk
           retention-days: 30
-
