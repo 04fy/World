@@ -82,15 +82,12 @@ jobs:
       - name: Export Android APK
         run: |
           set -x
-          # Use absolute path for output
-          OUTPUT_PATH="${PWD}/app-debug.apk"
-          godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          # Let Godot use the export_path from the preset (app-debug.apk)
+          godot --headless --export-release "Android" --verbose 2>&1 | tee export.log
           cat export.log
           # Find the APK file
           echo "=== Searching for APK files ==="
           find . -name "*.apk" -type f 2>/dev/null
-          echo "=== Checking OUTPUT_PATH ==="
-          ls -la "${OUTPUT_PATH}" 2>&1 || true
           echo "=== Checking project root ==="
           ls -la "${PWD}/app-debug.apk" 2>&1 || true
           echo "=== Checking build directory ==="
@@ -100,16 +97,15 @@ jobs:
 
       - name: Verify APK exists
         run: |
-          OUTPUT_PATH="${PWD}/app-debug.apk"
-          if [ -f "${OUTPUT_PATH}" ]; then
-            ls -la "${OUTPUT_PATH}"
-            file "${OUTPUT_PATH}"
+          if [ -f "${PWD}/app-debug.apk" ]; then
+            ls -la "${PWD}/app-debug.apk"
+            file "${PWD}/app-debug.apk"
           elif [ -f "${PWD}/build/app-debug.apk" ]; then
-            cp "${PWD}/build/app-debug.apk" "${OUTPUT_PATH}"
-            ls -la "${OUTPUT_PATH}"
-            file "${OUTPUT_PATH}"
+            cp "${PWD}/build/app-debug.apk" "${PWD}/app-debug.apk"
+            ls -la "${PWD}/app-debug.apk"
+            file "${PWD}/app-debug.apk"
           else
-            echo "APK not found at ${OUTPUT_PATH}!"
+            echo "APK not found!"
             find . -name "*.apk" -type f 2>/dev/null
             exit 1
           fi
