@@ -82,8 +82,9 @@ jobs:
       - name: Export Android APK
         run: |
           set -x
-          # Use absolute path for output to ensure we know where it goes
-          OUTPUT_PATH="${PWD}/app-debug.apk"
+          # Use GITHUB_WORKSPACE which is guaranteed to be the repo root in GitHub Actions
+          OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
+          echo "Exporting to: ${OUTPUT_PATH}"
           godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           cat export.log
           # Verify the APK was created at the specified path
@@ -91,17 +92,17 @@ jobs:
           ls -la "${OUTPUT_PATH}" 2>&1 || true
           # Also search everywhere as fallback
           echo "=== Searching for all APK files ==="
-          find "${PWD}" -name "*.apk" -type f 2>/dev/null
+          find "${GITHUB_WORKSPACE}" -name "*.apk" -type f 2>/dev/null
 
       - name: Verify APK exists
         run: |
-          OUTPUT_PATH="${PWD}/app-debug.apk"
+          OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
           if [ -f "${OUTPUT_PATH}" ]; then
             ls -la "${OUTPUT_PATH}"
             file "${OUTPUT_PATH}"
           else
             echo "APK not found at ${OUTPUT_PATH}!"
-            find "${PWD}" -name "*.apk" -type f 2>/dev/null
+            find "${GITHUB_WORKSPACE}" -name "*.apk" -type f 2>/dev/null
             exit 1
           fi
 
