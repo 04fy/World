@@ -81,19 +81,76 @@ jobs:
           echo "=== Java SDK ==="
           ls -la /usr/lib/jvm/ 2>&1 || true
 
-      - name: Update export preset (use Godot default debug keystore)
+      - name: Update export preset (minimal config)
         run: |
-          # Use Godot's default debug keystore - don't set custom keystore
-          # Just ensure the export preset doesn't have custom keystore enabled
-          sed -i 's|config/use_custom_keystore_debug=true|config/use_custom_keystore_debug=false|' export_presets.cfg
-          sed -i 's|config/debug_keystore="res://debug.keystore"|config/debug_keystore=""|' export_presets.cfg
-          sed -i 's|config/debug_keystore_user="androiddebugkey"|config/debug_keystore_user=""|' export_presets.cfg
-          sed -i 's|config/debug_keystore_password="android"|config/debug_keystore_password=""|' export_presets.cfg
-          sed -i 's|config/debug_key_password="android"|config/debug_key_password=""|' export_presets.cfg
-          # Enable gradle export since we have android_source.zip
-          sed -i 's|config/export_as_gradle=false|config/export_as_gradle=true|' export_presets.cfg
-          # Remove icon which might cause issues with SVG
-          sed -i 's|config/icon="res://icon.svg"|config/icon=""|' export_presets.cfg
+          # Create a minimal export preset with only required fields
+          cat > export_presets.cfg << 'EOF'
+[preset.0]
+
+name="Android"
+platform="Android"
+runnable=true
+dedicated_server=false
+custom_template/debug=""
+custom_template/release=""
+export_path="app-debug.apk"
+export_filter="all_resources"
+include_filter=""
+exclude_filter=""
+export_keep=""
+
+## Android Configuration
+config/icon=""
+config/version_code=1
+config/version_name="1.0.0"
+config/package="com.terragt.clone"
+config/name="TerraGT"
+config/permissions=[]
+config/features=["PCK", "Android"]
+config/min_sdk=24
+config/target_sdk=34
+config/max_sdk=0
+config/orientation="landscape"
+config/is_game=true
+config/architectures=["arm64-v8a"]
+config/use_custom_keystore_debug=false
+config/debug_keystore=""
+config/debug_keystore_user=""
+config/debug_keystore_password=""
+config/debug_key_password=""
+config/use_custom_keystore_release=false
+config/keystore=""
+config/keystore_user=""
+config/keystore_password=""
+config/key_password=""
+config/v2_signing=true
+config/export_as_gradle=false
+config/gradle_build_type="Release"
+config/custom_gradle=""
+config/godot_libs_only=false
+config/cpp_standard="17"
+config/generate_bundle=false
+config/bundle_version_code=1
+
+[preset.0.options]
+scripts_encryption_key=""
+custom_template/debug=""
+custom_template/release=""
+encryption=""
+encryption_key=""
+encryption_include=[]
+encryption_exclude=[]
+
+## Texture Compression
+vram_texture_compression/import_etc=true
+vram_texture_compression/import_etc2=true
+vram_texture_compression/import_astc=false
+vram_texture_compression/import_bptc=false
+vram_texture_compression/import_s3tc=false
+
+## Features
+features=["PCK", "Android"]
+EOF
           echo "=== Updated export preset ==="
           cat export_presets.cfg
 
