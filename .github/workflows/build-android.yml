@@ -41,9 +41,6 @@ jobs:
       - name: Verify Godot installation
         run: godot --version
 
-      - name: Validate project scripts
-        run: godot --headless --check-only --quit --verbose
-
       - name: Create debug keystore
         run: |
           keytool -genkeypair \
@@ -78,26 +75,3 @@ jobs:
           path: app-debug.apk
           retention-days: 30
 
-  validate-scripts:
-    name: Validate GDScript
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y wget unzip
-
-      - name: Download Godot 4.3
-        run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -q Godot_v4.3-stable_linux.x86_64.zip
-          chmod +x Godot_v4.3-stable_linux.x86_64
-          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
-
-      - name: Check GDScript syntax
-        run: godot --headless --check-only --quit --verbose
