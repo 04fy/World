@@ -25,19 +25,37 @@ rendering/environment/defaults/default_clear_color = Color(0.4, 0.6, 0.8, 1.0)
 [input]
 accelerate = {
 	"deadzone": 0.5,
-	"events": [Object(InputEventKey, "keycode": KEY_W), Object(InputEventKey, "keycode": KEY_UP), Object(InputEventJoypadButton, "button_index": 15)],
+	"events": [
+		Object(InputEventKey, "physical_keycode": 87),
+		Object(InputEventKey, "physical_keycode": 65362),
+		Object(InputEventJoypadButton, "button_index": 0),
+		Object(InputEventJoypadButton, "button_index": 7)
+	],
 }
 brake = {
 	"deadzone": 0.5,
-	"events": [Object(InputEventKey, "keycode": KEY_S), Object(InputEventKey, "keycode": KEY_DOWN), Object(InputEventJoypadButton, "button_index": 14)],
+	"events": [
+		Object(InputEventKey, "physical_keycode": 83),
+		Object(InputEventKey, "physical_keycode": 65364),
+		Object(InputEventJoypadButton, "button_index": 1),
+		Object(InputEventJoypadButton, "button_index": 6)
+	],
 }
 steer_left = {
 	"deadzone": 0.5,
-	"events": [Object(InputEventKey, "keycode": KEY_A), Object(InputEventKey, "keycode": KEY_LEFT), Object(InputEventJoypadButton, "button_index": 13)],
+	"events": [
+		Object(InputEventKey, "physical_keycode": 65),
+		Object(InputEventKey, "physical_keycode": 65361),
+		Object(InputEventJoypadButton, "button_index": 14)
+	],
 }
 steer_right = {
 	"deadzone": 0.5,
-	"events": [Object(InputEventKey, "keycode": KEY_D), Object(InputEventKey, "keycode": KEY_RIGHT), Object(InputEventJoypadButton, "button_index": 14)],
+	"events": [
+		Object(InputEventKey, "physical_keycode": 68),
+		Object(InputEventKey, "physical_keycode": 65363),
+		Object(InputEventJoypadButton, "button_index": 15)
+	],
 }
 
 [autoload]
