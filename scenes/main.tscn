@@ -1,0 +1,44 @@
+[gd_scene load_steps=6 format=3 uid="//uid:m4n9p2q7w8x1z"]
+
+[ext_resource type="PackedScene" path="res://scenes/car.tscn" id="1_car_scene"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="2_hud_scene"]
+[ext_resource type="Script" path="res://scripts/main.gd" id="3_main_script"]
+
+[node name="Main" type="Node3D" script=3_main_script]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = Environment {
+	background_mode = 4
+	background_sky = ProceduralSkyMaterial {
+		sun_latitude = 0.7
+		sun_longitude = 0.0
+		turbidity = 3.0
+		energy_multiplier = 1.5
+	}
+	adjustment_enabled = true
+	adjustment_brightness = 0.05
+	adjustment_contrast = 1.1
+	adjustment_saturation = 1.2
+}
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.7, 0.5, 0.0)
+light_color = Color(1.0, 0.95, 0.85)
+light_energy = 2.5
+light_size = 0.5
+shadow_enabled = true
+shadow_max_distance = 200.0
+shadow_normal_bias = 0.3
+shadow_bias = 0.005
+shadow_blur_mode = 2
+
+[node name="OsmLoader" type="Node" parent="."]
+script = ExtResource("res://scripts/osm_loader.gd")
+auto_load_on_ready = true
+search_radius = 600
+
+[node name="Car" type="Node3D" parent="."]
+instance = ExtResource("1_car_scene")
+
+[node name="HUD" type="Node" parent="."]
+instance = ExtResource("2_hud_scene")

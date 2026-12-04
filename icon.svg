@@ -1,0 +1,11 @@
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+  <rect width="256" height="256" rx="32" fill="#1a3a5c"/>
+  <path d="M60 180 L80 140 L120 140 L140 180 Z" fill="#e0c040"/>
+  <path d="M116 180 L140 180 L160 140 L120 140 Z" fill="#d0b030"/>
+  <circle cx="80" cy="190" r="20" fill="#1a1a1a"/>
+  <circle cx="80" cy="190" r="12" fill="#3a3a3a"/>
+  <circle cx="160" cy="190" r="20" fill="#1a1a1a"/>
+  <circle cx="160" cy="190" r="12" fill="#3a3a3a"/>
+  <text x="128" y="100" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold" fill="#e0c040">TERRA</text>
+  <text x="128" y="130" text-anchor="middle" font-family="Arial" font-size="20" font-weight="bold" fill="#e0c040">GT</text>
+</svg>

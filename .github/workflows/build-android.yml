@@ -1,0 +1,99 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build Android Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: barichello/godot-ci@v3
+        with:
+          godotVersion: "4.3"
+          engineType: "standard"
+          exportTemplates: true
+
+      - name: Verify Godot installation
+        run: godot --version
+
+      - name: Validate project scripts
+        run: godot --headless --check-only --quit
+
+      - name: Create debug keystore
+        run: |
+          keytool -genkeypair \
+            -alias androiddebugkey \
+            -keypass android \
+            -keystore debug.keystore \
+            -storepass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000
+
+      - name: Export Android APK
+        run: |
+          godot --headless --export-release "Android" app-debug.apk
+
+      - name: Verify APK exists
+        run: |
+          ls -la app-debug.apk
+          file app-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app-debug.apk
+          retention-days: 30
+
+      - name: Upload APK size info
+        run: |
+          echo "APK_SIZE=$(stat -c%s app-debug.apk)" >> $GITHUB_ENV
+          echo "APK_SIZE_MB=$(echo "scale=2; $(stat -c%s app-debug.apk) / 1024 / 1024" | bc)" >> $GITHUB_ENV
+
+      - name: Comment APK info on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const sizeMB = parseFloat(process.env.APK_SIZE_MB).toFixed(2);
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `✅ **Android Build Successful**\n\n- **APK Size:** ${sizeMB} MB\n- **Build:** Debug\n- **Architecture:** arm64-v8a\n\n[Download APK from Artifacts](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`
+            })
+
+  validate-scripts:
+    name: Validate GDScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: barichello/godot-ci@v3
+        with:
+          godotVersion: "4.3"
+          engineType: "standard"
+          exportTemplates: false
+
+      - name: Check GDScript syntax
+        run: godot --headless --check-only --quit
