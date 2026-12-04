@@ -93,8 +93,6 @@ jobs:
             -keysize 2048 \
             -validity 10000
           ls -la debug.keystore
-          # Copy to project directory for export preset
-          cp debug.keystore "${GITHUB_WORKSPACE}/debug.keystore"
 
       - name: Update export preset with keystore
         run: |
