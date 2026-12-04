@@ -84,7 +84,7 @@ jobs:
       - name: Update export preset (minimal config)
         run: |
           # Create a minimal export preset with only required fields
-          cat > export_presets.cfg << 'EOF'
+          cat > export_presets.cfg << 'HEREDOC_EOF'
 [preset.0]
 
 name="Android"
@@ -150,7 +150,7 @@ vram_texture_compression/import_s3tc=false
 
 ## Features
 features=["PCK", "Android"]
-EOF
+HEREDOC_EOF
           echo "=== Updated export preset ==="
           cat export_presets.cfg
 
