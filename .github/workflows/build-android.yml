@@ -90,6 +90,8 @@ jobs:
           sed -i 's|config/debug_keystore_user="androiddebugkey"|config/debug_keystore_user=""|' export_presets.cfg
           sed -i 's|config/debug_keystore_password="android"|config/debug_keystore_password=""|' export_presets.cfg
           sed -i 's|config/debug_key_password="android"|config/debug_key_password=""|' export_presets.cfg
+          # Enable gradle export since we have android_source.zip
+          sed -i 's|config/export_as_gradle=false|config/export_as_gradle=true|' export_presets.cfg
           echo "=== Updated export preset ==="
           cat export_presets.cfg
 
