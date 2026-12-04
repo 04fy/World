@@ -117,8 +117,8 @@ jobs:
           echo "=== Export templates ==="
           ls -la ~/.local/share/godot/export_templates/4.3.stable/ 2>&1 || true
           
-          # Run export with verbose output
-          godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          # Run export with verbose output (use --export-debug since we configured debug keystore)
+          godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           EXPORT_EXIT_CODE=${PIPESTATUS[0]}
           
           # Print full log for debugging
