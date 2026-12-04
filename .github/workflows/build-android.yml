@@ -95,6 +95,8 @@ jobs:
           ls -la "${PWD}/app-debug.apk" 2>&1 || true
           echo "=== Checking build directory ==="
           ls -la "${PWD}/build/app-debug.apk" 2>&1 || true
+          echo "=== Checking all files in project root ==="
+          ls -la "${PWD}/" 2>&1 || true
 
       - name: Verify APK exists
         run: |
