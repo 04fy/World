@@ -99,7 +99,11 @@ jobs:
           OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
           echo "Exporting to: ${OUTPUT_PATH}"
           
-          # Run export with verbose output and capture stderr separately
+          # Check export templates exist
+          echo "=== Export templates ==="
+          ls -la ~/.local/share/godot/export_templates/4.3.stable/ 2>&1 || true
+          
+          # Run export with verbose output
           godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           EXPORT_EXIT_CODE=${PIPESTATUS[0]}
           
