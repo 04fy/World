@@ -96,15 +96,15 @@ jobs:
       - name: Export and Verify Android APK
         run: |
           set -x
-          OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
+          OUTPUT_PATH="${GITHUB_WORKSPACE}/app-release.apk"
           echo "Exporting to: ${OUTPUT_PATH}"
           
           # Check export templates exist
           echo "=== Export templates ==="
           ls -la ~/.local/share/godot/export_templates/4.3.stable/ 2>&1 || true
           
-          # Run export with verbose output (use --export-debug since we configured debug keystore)
-          godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          # Run export with verbose output (use --export-release to match gradle_build_type="Release")
+          godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           EXPORT_EXIT_CODE=${PIPESTATUS[0]}
           
           # Print full log for debugging
@@ -127,11 +127,11 @@ jobs:
             
             # Check common alternative locations
             for alt_path in \
-              "${GITHUB_WORKSPACE}/build/app-debug.apk" \
-              "${GITHUB_WORKSPACE}/app-release.apk" \
               "${GITHUB_WORKSPACE}/build/app-release.apk" \
-              "${PWD}/app-debug.apk" \
-              "${PWD}/build/app-debug.apk"; do
+              "${GITHUB_WORKSPACE}/app-debug.apk" \
+              "${GITHUB_WORKSPACE}/build/app-debug.apk" \
+              "${PWD}/app-release.apk" \
+              "${PWD}/build/app-release.apk"; do
               if [ -f "$alt_path" ]; then
                 echo "Found APK at alternative location: $alt_path"
                 cp "$alt_path" "${OUTPUT_PATH}"
@@ -158,6 +158,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
-          path: app-debug.apk
+          name: app-release-apk
+          path: app-release.apk
           retention-days: 30
