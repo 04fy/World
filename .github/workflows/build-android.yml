@@ -81,7 +81,9 @@ jobs:
 
       - name: Export Android APK
         run: |
-          godot --headless --export-release "Android" app-debug.apk --verbose
+          set -x
+          godot --headless --export-release "Android" app-debug.apk --verbose 2>&1 | tee export.log
+          cat export.log
 
       - name: Verify APK exists
         run: |
