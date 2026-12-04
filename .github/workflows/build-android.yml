@@ -84,11 +84,24 @@ jobs:
           set -x
           godot --headless --export-release "Android" app-debug.apk --verbose 2>&1 | tee export.log
           cat export.log
+          # Find the APK file
+          find . -name "*.apk" -type f
 
       - name: Verify APK exists
         run: |
-          ls -la app-debug.apk
-          file app-debug.apk
+          # Check multiple possible locations
+          if [ -f "app-debug.apk" ]; then
+            ls -la app-debug.apk
+            file app-debug.apk
+          elif [ -f "build/app-debug.apk" ]; then
+            cp build/app-debug.apk app-debug.apk
+            ls -la app-debug.apk
+            file app-debug.apk
+          else
+            echo "APK not found!"
+            find . -name "*.apk" -type f
+            exit 1
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
