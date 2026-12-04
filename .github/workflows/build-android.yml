@@ -81,27 +81,15 @@ jobs:
           echo "=== Java SDK ==="
           ls -la /usr/lib/jvm/ 2>&1 || true
 
-      - name: Create debug keystore
+      - name: Update export preset (use Godot default debug keystore)
         run: |
-          keytool -genkeypair \
-            -alias androiddebugkey \
-            -keypass android \
-            -keystore debug.keystore \
-            -storepass android \
-            -dname "CN=Android Debug,O=Android,C=US" \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000
-          ls -la debug.keystore
-
-      - name: Update export preset with keystore
-        run: |
-          # Update export preset to use custom debug keystore
-          sed -i 's|config/use_custom_keystore_debug=false|config/use_custom_keystore_debug=true|' export_presets.cfg
-          sed -i 's|config/debug_keystore=""|config/debug_keystore="res://debug.keystore"|' export_presets.cfg
-          sed -i 's|config/debug_keystore_user=""|config/debug_keystore_user="androiddebugkey"|' export_presets.cfg
-          sed -i 's|config/debug_keystore_password=""|config/debug_keystore_password="android"|' export_presets.cfg
-          sed -i 's|config/debug_key_password=""|config/debug_key_password="android"|' export_presets.cfg
+          # Use Godot's default debug keystore - don't set custom keystore
+          # Just ensure the export preset doesn't have custom keystore enabled
+          sed -i 's|config/use_custom_keystore_debug=true|config/use_custom_keystore_debug=false|' export_presets.cfg
+          sed -i 's|config/debug_keystore="res://debug.keystore"|config/debug_keystore=""|' export_presets.cfg
+          sed -i 's|config/debug_keystore_user="androiddebugkey"|config/debug_keystore_user=""|' export_presets.cfg
+          sed -i 's|config/debug_keystore_password="android"|config/debug_keystore_password=""|' export_presets.cfg
+          sed -i 's|config/debug_key_password="android"|config/debug_key_password=""|' export_presets.cfg
           echo "=== Updated export preset ==="
           cat export_presets.cfg
 
