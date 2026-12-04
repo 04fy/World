@@ -62,7 +62,7 @@ jobs:
           mkdir -p ~/.config/godot
           # Use shell variables (not GitHub Actions expressions) since this runs in bash
           cat > ~/.config/godot/editor_settings-4.3.tres << EOF
-          [gd_resource type="EditorSettings" load_steps=1 format=3]
+          [gd_resource type="EditorSettings" load_steps=1 format=3 uid://b4g8j2k6m9p1q]
 
           [resource]
           export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
@@ -98,12 +98,12 @@ jobs:
           set -x
           OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
           echo "Exporting to: ${OUTPUT_PATH}"
-          echo "GITHUB_WORKSPACE: ${GITHUB_WORKSPACE}"
-          echo "PWD: ${PWD}"
           
-          # Run export and capture output
+          # Run export with verbose output and capture stderr separately
           godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           EXPORT_EXIT_CODE=${PIPESTATUS[0]}
+          
+          # Print full log for debugging
           cat export.log
           
           # Check export exit code
@@ -140,7 +140,6 @@ jobs:
           if [ -f "${OUTPUT_PATH}" ]; then
             ls -la "${OUTPUT_PATH}"
             file "${OUTPUT_PATH}"
-            # Verify it's a valid APK (at least 1KB)
             SIZE=$(stat -c%s "${OUTPUT_PATH}" 2>/dev/null || stat -f%z "${OUTPUT_PATH}" 2>/dev/null)
             if [ "$SIZE" -lt 1024 ]; then
               echo "APK too small ($SIZE bytes), export likely failed"
