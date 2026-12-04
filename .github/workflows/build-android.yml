@@ -93,6 +93,19 @@ jobs:
             -keysize 2048 \
             -validity 10000
           ls -la debug.keystore
+          # Copy to project directory for export preset
+          cp debug.keystore "${GITHUB_WORKSPACE}/debug.keystore"
+
+      - name: Update export preset with keystore
+        run: |
+          # Update export preset to use custom debug keystore
+          sed -i 's|config/use_custom_keystore_debug=false|config/use_custom_keystore_debug=true|' export_presets.cfg
+          sed -i 's|config/debug_keystore=""|config/debug_keystore="res://debug.keystore"|' export_presets.cfg
+          sed -i 's|config/debug_keystore_user=""|config/debug_keystore_user="androiddebugkey"|' export_presets.cfg
+          sed -i 's|config/debug_keystore_password=""|config/debug_keystore_password="android"|' export_presets.cfg
+          sed -i 's|config/debug_key_password=""|config/debug_key_password="android"|' export_presets.cfg
+          echo "=== Updated export preset ==="
+          grep -A 10 "Android Configuration" export_presets.cfg
 
       - name: Export and Verify Android APK
         run: |
