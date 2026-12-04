@@ -104,15 +104,15 @@ func _on_search_pressed() -> void:
 	search_input.grab_focus()
 
 func _on_search_confirmed() -> void:
-	var query = search_input.text.strip()
-	if query:
+	var query = search_input.text
+	if query.length() > 0:
 		location_search_requested.emit(query)
 
 func _on_load_gps_pressed() -> void:
-	var lat_text = gps_lat_input.text.strip()
-	var lon_text = gps_lon_input.text.strip()
+	var lat_text = gps_lat_input.text
+	var lon_text = gps_lon_input.text
 	
-	if lat_text and lon_text:
+	if lat_text.length() > 0 and lon_text.length() > 0:
 		var lat = lat_text.to_float()
 		var lon = lon_text.to_float()
 		

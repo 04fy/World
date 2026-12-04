@@ -30,7 +30,7 @@ func _on_location_search(query: String) -> void:
 	if osm_loader and osm_loader.has_method("search_and_load"):
 		osm_loader.search_and_load(query)
 		# Reposition car after search
-		await _reposition_car()
+		_reposition_car()
 
 func _on_car_reset() -> void:
 	if car and car.has_method("reset_position"):
@@ -42,9 +42,9 @@ func _on_generation_failed(error_message: String) -> void:
 
 func _on_location_changed(lat: float, lon: float) -> void:
 	print("Location changed to: ", lat, ", ", lon)
-	await _reposition_car()
+	_reposition_car()
 
-async func _reposition_car() -> void:
+func _reposition_car() -> void:
 	# Wait a frame for collision to be ready
 	await get_tree().process_frame
 	await get_tree().process_frame

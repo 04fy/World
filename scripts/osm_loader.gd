@@ -45,13 +45,7 @@ func _ready() -> void:
 
 func _on_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
 	var json_text: String = body.get_string_from_utf8()
-	var parse_result: Error
-	var json_data: Variant = JSON.parse_string(json_text, parse_result)
-	
-	if parse_result != OK:
-		generation_failed.emit("Failed to parse JSON: " + json_text.left(200))
-		_is_generating = false
-		return
+	var json_data: Variant = JSON.parse_string(json_text)
 	
 	if response_code != 200:
 		generation_failed.emit("HTTP error %d: %s" % [response_code, json_text.left(200)])
@@ -83,7 +77,7 @@ func search_and_load(query: String) -> void:
 	if _is_generating:
 		return
 	
-	var url: String = "%s?format=json&q=%s&limit=1" % [NOMINATIM_URL, HTTPRequest.url_encode(query)]
+	var url: String = "%s?format=json&q=%s&limit=1" % [NOMINATIM_URL, query.uri_encode()]
 	var headers: PackedStringArray = ["User-Agent: TerraGTClone/1.0"]
 	_http_request.request(url, headers, HTTPClient.METHOD_GET)
 
@@ -103,7 +97,7 @@ func _load_roads_at(latitude: float, longitude: float) -> void:
 	""" % [bbox.south, bbox.west, bbox.north, bbox.east, bbox.south, bbox.west, bbox.north, bbox.east]
 	
 	var headers: PackedStringArray = ["Content-Type: application/x-www-form-urlencoded"]
-	_http_request.request(OVERPASS_URL, headers, HTTPClient.METHOD_POST, query.to_utf8_buffer())
+	_http_request.request(OVERPASS_URL, headers, HTTPClient.METHOD_POST, query)
 
 func _calculate_bbox(lat: float, lon: float, radius_m: int) -> Dictionary:
 	var lat_rad = deg_to_rad(lat)
@@ -187,10 +181,6 @@ func _create_road(points: Array[Vector3], tags: Dictionary) -> void:
 	var st = SurfaceTool.new()
 	var mesh = ArrayMesh.new()
 	
-	var vertices: Array[Vector3] = []
-	var uvs: Array[Vector2] = []
-	var colors: Array[Color] = []
-	
 	var road_color = Color(0.15, 0.15, 0.15, 1.0)
 	var border_color = Color(0.95, 0.95, 0.95, 1.0)
 	
@@ -213,10 +203,8 @@ func _create_road(points: Array[Vector3], tags: Dictionary) -> void:
 		var v2_left_road = p2 - right * half_width
 		var v2_right_road = p2 + right * half_width
 		
-		var uv_base = float(i) * 0.1
-		
 		# Left border
-		st.begin(Mesh.PRIMITIVES_TRIANGLES)
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		st.set_color(border_color)
 		st.add_vertex(v1_left)
 		st.add_vertex(v2_left)
@@ -319,7 +307,7 @@ func _create_building(points: Array[Vector3], tags: Dictionary) -> void:
 			1.0
 		)
 		
-		st.begin(Mesh.PRIMITIVES_TRIANGLES)
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		st.set_color(wall_color)
 		
 		# Bottom triangle
@@ -340,7 +328,7 @@ func _create_building(points: Array[Vector3], tags: Dictionary) -> void:
 		1.0
 	)
 	
-	st.begin(Mesh.PRIMITIVES_TRIANGLES)
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_color(roof_color)
 	
 	for i in range(1, points.size() - 1):
@@ -370,7 +358,7 @@ func _create_ground() -> void:
 	var half = GROUND_SIZE * 0.5
 	var ground_color = Color(0.25, 0.45, 0.25, 1.0)
 	
-	st.begin(Mesh.PRIMITIVES_TRIANGLES)
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_color(ground_color)
 	
 	# Large ground plane

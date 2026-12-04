@@ -101,7 +101,7 @@ func _create_car_body() -> ArrayMesh:
 	# Car body - low poly wedge shape
 	var body_color_local = body_color
 	
-	st.begin(Mesh.PRIMITIVES_TRIANGLES)
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_color(body_color_local)
 	
 	# Dimensions
@@ -197,7 +197,7 @@ func _create_wheel() -> ArrayMesh:
 	var width = 0.22
 	var segments = 16
 	
-	st.begin(Mesh.PRIMITIVES_TRIANGLES)
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	
 	for i in range(segments):
 		var a1 = (float(i) / segments) * TAU
@@ -251,7 +251,7 @@ func _create_steering_wheel() -> ArrayMesh:
 	var thickness = 0.02
 	var segments = 16
 	
-	st.begin(Mesh.PRIMITIVES_TRIANGLES)
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_color(Color(0.1, 0.1, 0.1))
 	
 	for i in range(segments):
@@ -426,10 +426,9 @@ func _update_camera(delta: float) -> void:
 	camera.global_position = current_pos.lerp(target_pos, camera_smoothing * delta)
 	
 	var look_at_pos = global_position + Vector3(0, camera_height * 0.5, 0) - global_transform.basis.z * camera_look_ahead
-	camera.global_rotation = camera.global_rotation.lerp(
-		(camera.global_position.direction_to(look_at_pos)).get_rotation(),
-		camera_smoothing * delta
-	)
+	var direction = (camera.global_position.direction_to(look_at_pos))
+	var target_rot = direction.get_rotation()
+	camera.global_rotation = camera.global_rotation.lerp(target_rot, camera_smoothing * delta)
 	
 	# FOV speed effect
 	var speed_ratio = abs(_current_speed) / max_speed
