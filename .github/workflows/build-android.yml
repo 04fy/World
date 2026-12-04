@@ -82,23 +82,22 @@ jobs:
       - name: Export Android APK
         run: |
           set -x
-          godot --headless --export-release "Android" app-debug.apk --verbose 2>&1 | tee export.log
+          # Use absolute path for output
+          OUTPUT_PATH="${PWD}/app-debug.apk"
+          godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           cat export.log
           # Find the APK file
           find . -name "*.apk" -type f
+          ls -la "${OUTPUT_PATH}" || true
 
       - name: Verify APK exists
         run: |
-          # Check multiple possible locations
-          if [ -f "app-debug.apk" ]; then
-            ls -la app-debug.apk
-            file app-debug.apk
-          elif [ -f "build/app-debug.apk" ]; then
-            cp build/app-debug.apk app-debug.apk
-            ls -la app-debug.apk
-            file app-debug.apk
+          OUTPUT_PATH="${PWD}/app-debug.apk"
+          if [ -f "${OUTPUT_PATH}" ]; then
+            ls -la "${OUTPUT_PATH}"
+            file "${OUTPUT_PATH}"
           else
-            echo "APK not found!"
+            echo "APK not found at ${OUTPUT_PATH}!"
             find . -name "*.apk" -type f
             exit 1
           fi
