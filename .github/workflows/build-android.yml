@@ -42,7 +42,7 @@ jobs:
         run: godot --version
 
       - name: Validate project scripts
-        run: godot --headless --check-only --quit
+        run: godot --headless --check-only --quit --verbose
 
       - name: Create debug keystore
         run: |
@@ -100,4 +100,4 @@ jobs:
           sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
 
       - name: Check GDScript syntax
-        run: godot --headless --check-only --quit
+        run: godot --headless --check-only --quit --verbose
