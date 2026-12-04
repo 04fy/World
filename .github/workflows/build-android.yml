@@ -82,33 +82,26 @@ jobs:
       - name: Export Android APK
         run: |
           set -x
-          # Let Godot use the export_path from the preset (app-debug.apk)
-          godot --headless --export-release "Android" --verbose 2>&1 | tee export.log
+          # Use absolute path for output to ensure we know where it goes
+          OUTPUT_PATH="${PWD}/app-debug.apk"
+          godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           cat export.log
-          # Find the APK file
-          echo "=== Searching for APK files ==="
-          find . -name "*.apk" -type f 2>/dev/null
-          echo "=== Checking project root ==="
-          ls -la "${PWD}/app-debug.apk" 2>&1 || true
-          echo "=== Checking build directory ==="
-          ls -la "${PWD}/build/app-debug.apk" 2>&1 || true
-          echo "=== Checking all files in project root ==="
-          ls -la "${PWD}/" 2>&1 || true
-          echo "=== Checking for any .apk in subdirectories ==="
+          # Verify the APK was created at the specified path
+          echo "=== Checking output path ==="
+          ls -la "${OUTPUT_PATH}" 2>&1 || true
+          # Also search everywhere as fallback
+          echo "=== Searching for all APK files ==="
           find "${PWD}" -name "*.apk" -type f 2>/dev/null
 
       - name: Verify APK exists
         run: |
-          if [ -f "${PWD}/app-debug.apk" ]; then
-            ls -la "${PWD}/app-debug.apk"
-            file "${PWD}/app-debug.apk"
-          elif [ -f "${PWD}/build/app-debug.apk" ]; then
-            cp "${PWD}/build/app-debug.apk" "${PWD}/app-debug.apk"
-            ls -la "${PWD}/app-debug.apk"
-            file "${PWD}/app-debug.apk"
+          OUTPUT_PATH="${PWD}/app-debug.apk"
+          if [ -f "${OUTPUT_PATH}" ]; then
+            ls -la "${OUTPUT_PATH}"
+            file "${OUTPUT_PATH}"
           else
-            echo "APK not found!"
-            find . -name "*.apk" -type f 2>/dev/null
+            echo "APK not found at ${OUTPUT_PATH}!"
+            find "${PWD}" -name "*.apk" -type f 2>/dev/null
             exit 1
           fi
 
