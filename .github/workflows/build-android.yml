@@ -79,30 +79,62 @@ jobs:
             -validity 10000
           ls -la debug.keystore
 
-      - name: Export Android APK
+      - name: Export and Verify Android APK
         run: |
           set -x
-          # Use GITHUB_WORKSPACE which is guaranteed to be the repo root in GitHub Actions
           OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
           echo "Exporting to: ${OUTPUT_PATH}"
+          echo "GITHUB_WORKSPACE: ${GITHUB_WORKSPACE}"
+          echo "PWD: ${PWD}"
+          
+          # Run export and capture output
           godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          EXPORT_EXIT_CODE=${PIPESTATUS[0]}
           cat export.log
-          # Verify the APK was created at the specified path
+          
+          # Check export exit code
+          if [ $EXPORT_EXIT_CODE -ne 0 ]; then
+            echo "Godot export failed with exit code $EXPORT_EXIT_CODE"
+            exit $EXPORT_EXIT_CODE
+          fi
+          
+          # Check if APK was created
           echo "=== Checking output path ==="
           ls -la "${OUTPUT_PATH}" 2>&1 || true
-          # Also search everywhere as fallback
-          echo "=== Searching for all APK files ==="
-          find "${GITHUB_WORKSPACE}" -name "*.apk" -type f 2>/dev/null
-
-      - name: Verify APK exists
-        run: |
-          OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
+          
+          # If not found, search everywhere
+          if [ ! -f "${OUTPUT_PATH}" ]; then
+            echo "APK not at expected path, searching..."
+            find "${GITHUB_WORKSPACE}" -name "*.apk" -type f 2>/dev/null
+            
+            # Check common alternative locations
+            for alt_path in \
+              "${GITHUB_WORKSPACE}/build/app-debug.apk" \
+              "${GITHUB_WORKSPACE}/app-release.apk" \
+              "${GITHUB_WORKSPACE}/build/app-release.apk" \
+              "${PWD}/app-debug.apk" \
+              "${PWD}/build/app-debug.apk"; do
+              if [ -f "$alt_path" ]; then
+                echo "Found APK at alternative location: $alt_path"
+                cp "$alt_path" "${OUTPUT_PATH}"
+                break
+              fi
+            done
+          fi
+          
+          # Final verification
           if [ -f "${OUTPUT_PATH}" ]; then
             ls -la "${OUTPUT_PATH}"
             file "${OUTPUT_PATH}"
+            # Verify it's a valid APK (at least 1KB)
+            SIZE=$(stat -c%s "${OUTPUT_PATH}" 2>/dev/null || stat -f%z "${OUTPUT_PATH}" 2>/dev/null)
+            if [ "$SIZE" -lt 1024 ]; then
+              echo "APK too small ($SIZE bytes), export likely failed"
+              exit 1
+            fi
+            echo "APK verified successfully ($SIZE bytes)"
           else
-            echo "APK not found at ${OUTPUT_PATH}!"
-            find "${GITHUB_WORKSPACE}" -name "*.apk" -type f 2>/dev/null
+            echo "ERROR: APK not found after export!"
             exit 1
           fi
 
