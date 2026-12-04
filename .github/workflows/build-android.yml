@@ -103,7 +103,7 @@ jobs:
           sed -i 's|config/debug_keystore_password=""|config/debug_keystore_password="android"|' export_presets.cfg
           sed -i 's|config/debug_key_password=""|config/debug_key_password="android"|' export_presets.cfg
           echo "=== Updated export preset ==="
-          grep -A 10 "Android Configuration" export_presets.cfg
+          cat export_presets.cfg
 
       - name: Export and Verify Android APK
         run: |
