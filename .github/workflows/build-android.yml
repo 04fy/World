@@ -66,7 +66,15 @@ jobs:
           export/android/android_sdk_path = "${ANDROID_SDK_ROOT}"
           export/android/ndk_path = "${ANDROID_NDK_HOME}"
           EOF
+          echo "=== Editor settings file ==="
           cat ~/.config/godot/editor_settings-4.3.tres
+          echo "=== Android SDK structure ==="
+          ls -la "${ANDROID_SDK_ROOT}/" 2>&1 || true
+          ls -la "${ANDROID_SDK_ROOT}/platform-tools/" 2>&1 || true
+          ls -la "${ANDROID_SDK_ROOT}/build-tools/" 2>&1 || true
+          ls -la "${ANDROID_NDK_HOME}/" 2>&1 || true
+          echo "=== Java SDK ==="
+          ls -la /usr/lib/jvm/ 2>&1 || true
 
       - name: Create debug keystore
         run: |
