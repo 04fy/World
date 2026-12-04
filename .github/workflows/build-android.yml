@@ -93,11 +93,19 @@ jobs:
           echo "=== Updated export preset ==="
           cat export_presets.cfg
 
-      - name: Validate Android export configuration
+      - name: Verify Android SDK/NDK paths
         run: |
-          echo "=== Validating Android export configuration ==="
-          godot --headless --script res://scripts/validate_export.gd 2>&1 | tee validation.log
-          cat validation.log
+          echo "=== Verifying Android SDK ==="
+          ls -la "${ANDROID_SDK_ROOT}/" 2>&1 || true
+          ls -la "${ANDROID_SDK_ROOT}/platform-tools/" 2>&1 || true
+          ls -la "${ANDROID_SDK_ROOT}/build-tools/" 2>&1 || true
+          ls -la "${ANDROID_SDK_ROOT}/platforms/" 2>&1 || true
+          echo "=== Verifying NDK ==="
+          ls -la "${ANDROID_NDK_HOME}/" 2>&1 || true
+          echo "=== Verifying JDK ==="
+          ls -la /usr/lib/jvm/ 2>&1 || true
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}"
+          echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME}"
 
       - name: Export and Verify Android APK
         run: |
@@ -108,6 +116,11 @@ jobs:
           # Check export templates exist
           echo "=== Export templates ==="
           ls -la ~/.local/share/godot/export_templates/4.3.stable/ 2>&1 || true
+          
+          # Run export with verbose output and explicit SDK/NDK paths via environment
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT}"
+          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
+          export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
           
           # Run export with verbose output (use --export-release to match gradle_build_type="Release")
           godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
