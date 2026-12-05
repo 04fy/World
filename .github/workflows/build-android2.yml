@@ -84,21 +84,7 @@ jobs:
           export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
           export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
           
-          cat > /tmp/check_export.gd << 'END_SCRIPT'
-extends EditorExportPlatformAndroid
-
-func _ready():
-    var preset = EditorExportPlatformAndroid.get_preset_by_name("Android")
-    if preset:
-        var errors = get_config_errors(preset)
-        for e in errors:
-            print("CONFIG ERROR: " + e)
-        if errors.size() == 0:
-            print("No config errors found")
-    else:
-        print("Preset not found")
-    quit()
-END_SCRIPT
+          printf 'extends EditorExportPlatformAndroid\n\nfunc _ready():\n    var preset = EditorExportPlatformAndroid.get_preset_by_name("Android")\n    if preset:\n        var errors = get_config_errors(preset)\n        for e in errors:\n            print("CONFIG ERROR: " + e)\n        if errors.size() == 0:\n            print("No config errors found")\n    else:\n        print("Preset not found")\n    quit()\n' > /tmp/check_export.gd
           godot --headless -s /tmp/check_export.gd 2>&1 || true
           
           godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
