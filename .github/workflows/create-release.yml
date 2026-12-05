@@ -5,6 +5,7 @@ on:
     workflows: ["Build Android APK 2"]
     types:
       - completed
+  workflow_dispatch:
 
 permissions:
   contents: write
