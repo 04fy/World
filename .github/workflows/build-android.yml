@@ -114,6 +114,9 @@ jobs:
           else
             echo "Debug keystore already exists"
           fi
+          # Also copy to ~/.config/godot for Godot to find it
+          mkdir -p ~/.config/godot
+          cp "${KEYSTORE_PATH}" ~/.config/godot/debug.keystore
 
       - name: Export and Verify Android APK
         run: |
@@ -129,6 +132,25 @@ jobs:
           export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT}"
           export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
           export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+          
+          # First, try to get validation errors by running a script
+          echo "=== Checking export config ==="
+          cat > /tmp/check_export.gd << 'EOF'
+extends EditorExportPlatformAndroid
+
+func _ready():
+    var preset = EditorExportPlatformAndroid.get_preset_by_name("Android")
+    if preset:
+        var errors = get_config_errors(preset)
+        for e in errors:
+            print("CONFIG ERROR: " + e)
+        if errors.size() == 0:
+            print("No config errors found")
+    else:
+        print("Preset not found")
+    quit()
+EOF
+          godot --headless -s /tmp/check_export.gd 2>&1 || true
           
           # Run export with verbose output using debug keystore (--export-release uses release template)
           godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
