@@ -20,122 +20,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y wget unzip openjdk-17-jdk-headless gradle
+      - name: Build with godot-ci
+        uses: barichello/godot-ci@v3.3.0
+        with:
+          godot_version: 4.3
+          export_name: Android
+          export_path: app-debug.apk
+          cache: true
+          cache_key: godot-ci-${{ hashFiles('export_presets.cfg') }}-${{ hashFiles('project.godot') }}
+          args: --headless --verbose
 
-      - name: Setup Android SDK (use pre-installed)
+      - name: Verify APK
         run: |
-          export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
-          export PATH="${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${PATH}"
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "build-tools;34.0.0" "platforms;android-34" "ndk;26.3.11579264"
-          NDK_PATH=$(find "${ANDROID_SDK_ROOT}/ndk" -maxdepth 1 -type d -name "26.3.11579264" | head -1)
-          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}" >> $GITHUB_ENV
-          echo "ANDROID_NDK_HOME=${NDK_PATH}" >> $GITHUB_ENV
-          echo "NDK found at: ${NDK_PATH}"
-
-      - name: Download Godot 4.3
-        run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -q Godot_v4.3-stable_linux.x86_64.zip
-          chmod +x Godot_v4.3-stable_linux.x86_64
-          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
-
-      - name: Verify Godot installation
-        run: godot --version
-
-      - name: Download export templates
-        run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          unzip -q Godot_v4.3-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.3.stable
-          mv ~/.local/share/godot/export_templates/4.3.stable/templates/* ~/.local/share/godot/export_templates/4.3.stable/
-          rmdir ~/.local/share/godot/export_templates/4.3.stable/templates
-          ls -la ~/.local/share/godot/export_templates/4.3.stable/
-          echo "=== Checking for Android templates ==="
-          ls -la ~/.local/share/godot/export_templates/4.3.stable/ | grep -i android
-
-      - name: Configure Godot editor settings
-        run: |
-          mkdir -p ~/.config/godot
-          printf '[gd_resource type="EditorSettings" load_steps=1 format=3]\n\n[resource]\nexport/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"\nexport/android/android_sdk_path = "%s"\nexport/android/ndk_path = "%s"\n' "${ANDROID_SDK_ROOT}" "${ANDROID_NDK_HOME}" > ~/.config/godot/editor_settings-4.3.tres
-          cat ~/.config/godot/editor_settings-4.3.tres
-
-      - name: Verify Android SDK/NDK paths
-        run: |
-          ls -la "${ANDROID_SDK_ROOT}/" 2>&1 || true
-          ls -la "${ANDROID_SDK_ROOT}/platform-tools/" 2>&1 || true
-          ls -la "${ANDROID_SDK_ROOT}/build-tools/" 2>&1 || true
-          ls -la "${ANDROID_SDK_ROOT}/platforms/" 2>&1 || true
-          ls -la "${ANDROID_NDK_HOME}/" 2>&1 || true
-          ls -la /usr/lib/jvm/ 2>&1 || true
-          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}"
-          echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME}"
-
-      - name: Export and Verify Android APK
-        run: |
-          set -x
-          OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
-          echo "Exporting to: ${OUTPUT_PATH}"
-          
-          ls -la ~/.local/share/godot/export_templates/4.3.stable/ 2>&1 || true
-          
-          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT}"
-          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
-          export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
-          
-          # Try multiple validation approaches
-          echo "=== Validation: Get actual config errors ==="
-          printf 'extends EditorPlugin\n\nfunc _ready():\n    var editor_interface = EditorInterface.get_editor_interface()\n    var export_plugin = editor_interface.get_export_plugin()\n    var preset = export_plugin.get_export_preset_by_name("Android")\n    if preset:\n        var platform = EditorExportPlatformAndroid.new()\n        var errors = platform.get_config_errors(preset)\n        for e in errors:\n            print("CONFIG ERROR: " + e)\n        if errors.size() == 0:\n            print("No config errors found")\n    else:\n        print("Preset not found")\n    quit()\n' > /tmp/check_export.gd
-          godot --headless -s /tmp/check_export.gd 2>&1 || true
-          
-          echo "=== Validation 3: Try export with --verbose ==="
-          godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
-          EXPORT_EXIT_CODE=${PIPESTATUS[0]}
-          
-          cat export.log
-          
-          if [ $EXPORT_EXIT_CODE -ne 0 ]; then
-            echo "Godot export failed with exit code $EXPORT_EXIT_CODE"
-            exit $EXPORT_EXIT_CODE
-          fi
-          
-          ls -la "${OUTPUT_PATH}" 2>&1 || true
-          
-          if [ ! -f "${OUTPUT_PATH}" ]; then
-            echo "APK not at expected path, searching..."
-            find "${GITHUB_WORKSPACE}" -name "*.apk" -type f 2>/dev/null
-            for alt_path in \
-              "${GITHUB_WORKSPACE}/build/outputs/apk/release/app-release.apk" \
-              "${GITHUB_WORKSPACE}/build/outputs/apk/debug/app-debug.apk" \
-              "${GITHUB_WORKSPACE}/build/app-release.apk" \
-              "${GITHUB_WORKSPACE}/app-release.apk" \
-              "${GITHUB_WORKSPACE}/build/app-debug.apk" \
-              "${PWD}/app-release.apk" \
-              "${PWD}/build/app-release.apk"; do
-              if [ -f "$alt_path" ]; then
-                echo "Found APK at alternative location: $alt_path"
-                cp "$alt_path" "${OUTPUT_PATH}"
-                break
-              fi
-            done
-          fi
-          
-          if [ -f "${OUTPUT_PATH}" ]; then
-            ls -la "${OUTPUT_PATH}"
-            file "${OUTPUT_PATH}"
-            SIZE=$(stat -c%s "${OUTPUT_PATH}" 2>/dev/null || stat -f%z "${OUTPUT_PATH}" 2>/dev/null)
-            if [ "$SIZE" -lt 1024 ]; then
-              echo "APK too small ($SIZE bytes), export likely failed"
-              exit 1
-            fi
-            echo "APK verified successfully ($SIZE bytes)"
-          else
-            echo "ERROR: APK not found after export!"
+          ls -la app-debug.apk
+          file app-debug.apk
+          SIZE=$(stat -c%s app-debug.apk 2>/dev/null || stat -f%z app-debug.apk 2>/dev/null)
+          if [ "$SIZE" -lt 1024 ]; then
+            echo "APK too small ($SIZE bytes), export likely failed"
             exit 1
           fi
+          echo "APK verified successfully ($SIZE bytes)"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
