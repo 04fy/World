@@ -54,3 +54,20 @@ jobs:
           mv ~/.local/share/godot/export_templates/4.4.1.stable/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
           rmdir ~/.local/share/godot/export_templates/4.4.1.stable/templates
           ls -la ~/.local/share/godot/export_templates/4.4.1.stable/
+
+      - name: Configure Godot editor settings
+        run: |
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" load_steps=1 format=3]\n\n[resource]\nexport/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"\nexport/android/android_sdk_path = "%s"\nexport/android/ndk_path = "%s"\n' "${ANDROID_SDK_ROOT}" "${ANDROID_NDK_HOME}" > ~/.config/godot/editor_settings-4.4.tres
+          cat ~/.config/godot/editor_settings-4.4.tres
+
+      - name: Verify Android SDK/NDK paths
+        run: |
+          ls -la "${ANDROID_SDK_ROOT}/" 2>&1 || true
+          ls -la "${ANDROID_SDK_ROOT}/platform-tools/" 2>&1 || true
+          ls -la "${ANDROID_SDK_ROOT}/build-tools/" 2>&1 || true
+          ls -la "${ANDROID_SDK_ROOT}/platforms/" 2>&1 || true
+          ls -la "${ANDROID_NDK_HOME}/" 2>&1 || true
+          ls -la /usr/lib/jvm/ 2>&1 || true
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}"
+          echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME}"
