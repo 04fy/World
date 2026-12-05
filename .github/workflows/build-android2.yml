@@ -49,22 +49,6 @@ jobs:
           rmdir ~/.local/share/godot/export_templates/4.2.2.stable/templates
           ls -la ~/.local/share/godot/export_templates/4.2.2.stable/
 
-      - name: Generate debug keystore
-        run: |
-          mkdir -p ~/.local/share/godot/keystores
-          if [ ! -f ~/.local/share/godot/keystores/debug.keystore ]; then
-            keytool -genkeypair -v \
-              -keystore ~/.local/share/godot/keystores/debug.keystore \
-              -storepass android \
-              -keypass android \
-              -alias androiddebugkey \
-              -dname "CN=Android Debug,O=Android,C=US" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000
-          fi
-          ls -la ~/.local/share/godot/keystores/
-
       - name: Configure Godot editor settings
         run: |
           mkdir -p ~/.config/godot
@@ -82,7 +66,7 @@ jobs:
           echo "Using Java path: $JAVA_PATH"
           ls -la "$JAVA_PATH/"
           
-          printf '[gd_resource type="EditorSettings" load_steps=1 format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/ndk_path = "%s"\nexport/android/debug_keystore = "/home/runner/.local/share/godot/keystores/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_password = "android"\nexport/android/debug_key_password = "android"\n' "$JAVA_PATH" "${ANDROID_SDK_ROOT}" "${ANDROID_NDK_HOME}" > ~/.config/godot/editor_settings-4.2.tres
+          printf '[gd_resource type="EditorSettings" load_steps=1 format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/ndk_path = "%s"\n' "$JAVA_PATH" "${ANDROID_SDK_ROOT}" "${ANDROID_NDK_HOME}" > ~/.config/godot/editor_settings-4.2.tres
           cat ~/.config/godot/editor_settings-4.2.tres
 
       - name: Export Android APK
