@@ -108,6 +108,18 @@ jobs:
           fi
           echo "APK built successfully ($SIZE bytes)"
 
+      - name: Sign APK with debug keystore
+        run: |
+          # Sign the APK with debug keystore since aapt2 add invalidates the signature
+          echo "Signing APK with debug keystore..."
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA256 \
+            -keystore ~/.local/share/godot/keystores/debug.keystore \
+            -storepass android -keypass android \
+            "${GITHUB_WORKSPACE}/app-debug.apk" androiddebugkey 2>&1 | tail -10
+          
+          # Verify signature
+          jarsigner -verify -verbose -certs "${GITHUB_WORKSPACE}/app-debug.apk" 2>&1 | tail -5
+
       - name: Verify APK
         run: |
           ls -la "${GITHUB_WORKSPACE}/app-debug.apk"
