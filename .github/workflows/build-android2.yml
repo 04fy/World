@@ -2,7 +2,7 @@ name: Build Android APK 2
 
 on:
   push:
-    branches: [main, master, kilo/morning-circuit-53u]
+    branches: [main, master, kilo/morning-circuit-53u, test-workflow]
   pull_request:
     branches: [main, master]
   workflow_dispatch:
