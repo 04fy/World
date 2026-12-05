@@ -45,3 +45,12 @@ jobs:
 
       - name: Verify Godot installation
         run: godot --version
+
+      - name: Download export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
+          unzip -q Godot_v4.4.1-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.4.1.stable
+          mv ~/.local/share/godot/export_templates/4.4.1.stable/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
+          rmdir ~/.local/share/godot/export_templates/4.4.1.stable/templates
+          ls -la ~/.local/share/godot/export_templates/4.4.1.stable/
