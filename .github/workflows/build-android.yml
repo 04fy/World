@@ -130,8 +130,8 @@ jobs:
           export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
           export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
           
-          # Run export with verbose output using debug keystore (--export-debug since gradle_build_type is Debug)
-          godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          # Run export with verbose output using debug keystore (--export-release uses release template)
+          godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           EXPORT_EXIT_CODE=${PIPESTATUS[0]}
           
           # Print full log for debugging
