@@ -95,29 +95,6 @@ jobs:
           echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}"
           echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME}"
 
-      - name: Generate debug keystore
-        run: |
-          set -x
-          KEYSTORE_PATH="${GITHUB_WORKSPACE}/debug.keystore"
-          if [ ! -f "${KEYSTORE_PATH}" ]; then
-            echo "Generating debug keystore..."
-            keytool -genkeypair -v \
-              -keystore "${KEYSTORE_PATH}" \
-              -storepass android \
-              -keypass android \
-              -alias androiddebugkey \
-              -dname "CN=Android Debug,O=Android,C=US" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000
-            echo "Debug keystore created at ${KEYSTORE_PATH}"
-          else
-            echo "Debug keystore already exists"
-          fi
-          # Also copy to ~/.config/godot for Godot to find it
-          mkdir -p ~/.config/godot
-          cp "${KEYSTORE_PATH}" ~/.config/godot/debug.keystore
-
       - name: Export and Verify Android APK
         run: |
           set -x
@@ -152,8 +129,8 @@ func _ready():
 EOF
           godot --headless -s /tmp/check_export.gd 2>&1 || true
           
-          # Run export with verbose output using debug keystore (--export-release uses release template)
-          godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          # Run export with verbose output (use --export-debug since use_custom_keystore_debug is false)
+          godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           EXPORT_EXIT_CODE=${PIPESTATUS[0]}
           
           # Print full log for debugging
