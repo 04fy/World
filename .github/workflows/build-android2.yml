@@ -23,12 +23,12 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y wget unzip openjdk-21-jdk-headless
+          sudo apt-get install -y wget unzip openjdk-17-jdk-headless aapt2
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platforms;android-34 build-tools;34.0.0 ndk;26.3.11579264
+          packages: platforms;android-34 build-tools;34.0.0
 
       - name: Download Godot 4.2.2
         run: |
@@ -49,89 +49,67 @@ jobs:
           rmdir ~/.local/share/godot/export_templates/4.2.2.stable/templates
           ls -la ~/.local/share/godot/export_templates/4.2.2.stable/
 
-      - name: Configure Godot editor settings
+      - name: Export PCK file
         run: |
-          mkdir -p ~/.config/godot
-          # Find the correct Java path with bin directory
-          echo "Available JVMs:"
-          ls -la /usr/lib/jvm/
+          OUTPUT_PATH="${GITHUB_WORKSPACE}/game.pck"
+          echo "Exporting PCK to: ${OUTPUT_PATH}"
           
-          JAVA_PATH=$(find /usr/lib/jvm -name "javac" -type f 2>/dev/null | head -1 | sed 's|/bin/javac$||')
-          if [ -z "$JAVA_PATH" ]; then
-            JAVA_PATH=$(ls -d /usr/lib/jvm/*/ 2>/dev/null | head -1 | sed 's|/$||')
-          fi
-          if [ -z "$JAVA_PATH" ]; then
-            JAVA_PATH="/usr/lib/jvm/default-java"
-          fi
-          echo "Using Java path: $JAVA_PATH"
-          ls -la "$JAVA_PATH/"
-          
-          printf '[gd_resource type="EditorSettings" load_steps=1 format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/ndk_path = "%s"\n' "$JAVA_PATH" "${ANDROID_SDK_ROOT}" "${ANDROID_NDK_HOME}" > ~/.config/godot/editor_settings-4.2.tres
-          cat ~/.config/godot/editor_settings-4.2.tres
-
-      - name: Export Android APK
-        run: |
-          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT}"
-          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
-          # Find the correct Java path with bin directory
-          JAVA_PATH=$(find /usr/lib/jvm -name "javac" -type f 2>/dev/null | head -1 | sed 's|/bin/javac$||')
-          if [ -z "$JAVA_PATH" ]; then
-            JAVA_PATH=$(ls -d /usr/lib/jvm/*/ 2>/dev/null | head -1 | sed 's|/$||')
-          fi
-          if [ -z "$JAVA_PATH" ]; then
-            JAVA_PATH="/usr/lib/jvm/default-java"
-          fi
-          export JAVA_HOME="$JAVA_PATH"
-          echo "Using JAVA_HOME: $JAVA_HOME"
-          ls -la "$JAVA_HOME/"
-          
-          OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
-          echo "Exporting to: ${OUTPUT_PATH}"
-          
-          godot --headless --path "${GITHUB_WORKSPACE}" --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          godot --headless --path "${GITHUB_WORKSPACE}" --export-pack "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           EXPORT_EXIT_CODE=${PIPESTATUS[0]}
           
           cat export.log
           
           if [ $EXPORT_EXIT_CODE -ne 0 ]; then
-            echo "Godot export failed with exit code $EXPORT_EXIT_CODE"
+            echo "Godot PCK export failed with exit code $EXPORT_EXIT_CODE"
             exit $EXPORT_EXIT_CODE
           fi
           
-          ls -la "${OUTPUT_PATH}" 2>&1 || true
-          
-          if [ ! -f "${OUTPUT_PATH}" ]; then
-            echo "APK not at expected path, searching..."
-            find "${GITHUB_WORKSPACE}" -name "*.apk" -type f 2>/dev/null
-            for alt_path in \
-              "${GITHUB_WORKSPACE}/build/outputs/apk/release/app-release.apk" \
-              "${GITHUB_WORKSPACE}/build/outputs/apk/debug/app-debug.apk" \
-              "${GITHUB_WORKSPACE}/build/app-release.apk" \
-              "${GITHUB_WORKSPACE}/app-release.apk" \
-              "${GITHUB_WORKSPACE}/build/app-debug.apk" \
-              "${PWD}/app-release.apk" \
-              "${PWD}/build/app-release.apk"; do
-              if [ -f "$alt_path" ]; then
-                echo "Found APK at alternative location: $alt_path"
-                cp "$alt_path" "${OUTPUT_PATH}"
-                break
-              fi
-            done
-          fi
-          
-          if [ -f "${OUTPUT_PATH}" ]; then
-            ls -la "${OUTPUT_PATH}"
-            file "${OUTPUT_PATH}"
-            SIZE=$(stat -c%s "${OUTPUT_PATH}" 2>/dev/null || stat -f%z "${OUTPUT_PATH}" 2>/dev/null)
-            if [ "$SIZE" -lt 1024 ]; then
-              echo "APK too small ($SIZE bytes), export likely failed"
-              exit 1
-            fi
-            echo "APK verified successfully ($SIZE bytes)"
-          else
-            echo "ERROR: APK not found after export!"
+          ls -la "${OUTPUT_PATH}"
+          SIZE=$(stat -c%s "${OUTPUT_PATH}" 2>/dev/null || stat -f%z "${OUTPUT_PATH}" 2>/dev/null)
+          if [ "$SIZE" -lt 1024 ]; then
+            echo "PCK too small ($SIZE bytes), export likely failed"
             exit 1
           fi
+          echo "PCK exported successfully ($SIZE bytes)"
+
+      - name: Embed PCK into pre-built debug template
+        run: |
+          # Use the pre-built debug template (android_debug.apk) which is already signed
+          TEMPLATE_APK=~/.local/share/godot/export_templates/4.2.2.stable/android_debug.apk
+          OUTPUT_APK="${GITHUB_WORKSPACE}/app-debug.apk"
+          
+          echo "Template APK: ${TEMPLATE_APK}"
+          echo "Output APK: ${OUTPUT_APK}"
+          echo "PCK file: ${GITHUB_WORKSPACE}/game.pck"
+          
+          # Copy template to output
+          cp "${TEMPLATE_APK}" "${OUTPUT_APK}"
+          
+          # Embed PCK into APK using aapt2
+          # The PCK needs to be added as assets/game.pck
+          aapt2 add "${OUTPUT_APK}" "${GITHUB_WORKSPACE}/game.pck" --dir assets/game.pck 2>&1 | tee aapt.log
+          
+          # Verify APK
+          ls -la "${OUTPUT_APK}"
+          aapt2 dump badging "${OUTPUT_APK}" 2>&1 | head -20
+          
+          SIZE=$(stat -c%s "${OUTPUT_APK}" 2>/dev/null || stat -f%z "${OUTPUT_APK}" 2>/dev/null)
+          if [ "$SIZE" -lt 1024 ]; then
+            echo "APK too small ($SIZE bytes), build likely failed"
+            exit 1
+          fi
+          echo "APK built successfully ($SIZE bytes)"
+
+      - name: Verify APK
+        run: |
+          ls -la "${GITHUB_WORKSPACE}/app-debug.apk"
+          file "${GITHUB_WORKSPACE}/app-debug.apk"
+          SIZE=$(stat -c%s "${GITHUB_WORKSPACE}/app-debug.apk" 2>/dev/null || stat -f%z "${GITHUB_WORKSPACE}/app-debug.apk" 2>/dev/null)
+          if [ "$SIZE" -lt 1024 ]; then
+            echo "APK too small ($SIZE bytes), build likely failed"
+            exit 1
+          fi
+          echo "APK verified successfully ($SIZE bytes)"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
