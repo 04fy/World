@@ -68,14 +68,28 @@ jobs:
       - name: Configure Godot editor settings
         run: |
           mkdir -p ~/.config/godot
-          printf '[gd_resource type="EditorSettings" load_steps=1 format=3]\n\n[resource]\nexport/android/java_sdk_path = "/usr/lib/jvm/java-21-openjdk-amd64"\nexport/android/android_sdk_path = "%s"\nexport/android/ndk_path = "%s"\nexport/android/debug_keystore = "/home/runner/.local/share/godot/keystores/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_password = "android"\nexport/android/debug_key_password = "android"\n' "${ANDROID_SDK_ROOT}" "${ANDROID_NDK_HOME}" > ~/.config/godot/editor_settings-4.2.tres
+          # Find the correct Java path with bin directory
+          JAVA_PATH=$(find /usr/lib/jvm -name "bin" -path "*java*17*" -type d | head -1 | sed 's|/bin$||')
+          if [ -z "$JAVA_PATH" ]; then
+            JAVA_PATH="/usr/lib/jvm/java-17-openjdk-amd64"
+          fi
+          echo "Using Java path: $JAVA_PATH"
+          ls -la "$JAVA_PATH/"
+          
+          printf '[gd_resource type="EditorSettings" load_steps=1 format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/ndk_path = "%s"\nexport/android/debug_keystore = "/home/runner/.local/share/godot/keystores/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_password = "android"\nexport/android/debug_key_password = "android"\n' "$JAVA_PATH" "${ANDROID_SDK_ROOT}" "${ANDROID_NDK_HOME}" > ~/.config/godot/editor_settings-4.2.tres
           cat ~/.config/godot/editor_settings-4.2.tres
 
       - name: Export Android APK
         run: |
           export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT}"
           export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
-          export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+          # Find the correct Java path with bin directory
+          JAVA_PATH=$(find /usr/lib/jvm -name "bin" -path "*java*17*" -type d | head -1 | sed 's|/bin$||')
+          if [ -z "$JAVA_PATH" ]; then
+            JAVA_PATH="/usr/lib/jvm/java-17-openjdk-amd64"
+          fi
+          export JAVA_HOME="$JAVA_PATH"
+          echo "Using JAVA_HOME: $JAVA_HOME"
           
           OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
           echo "Exporting to: ${OUTPUT_PATH}"
