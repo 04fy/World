@@ -130,26 +130,8 @@ jobs:
           export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
           export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
           
-          # First, try to get validation errors by running a simple check
-          echo "=== Checking export config ==="
-          cat > /tmp/check_export.gd << 'EOF'
-          @tool
-          extends EditorExportPlatformAndroid
-          
-          func _ready():
-              var preset = EditorExportPlatformAndroid.get_preset_by_name("Android")
-              if preset:
-                  var errors = get_config_errors(preset)
-                  for e in errors:
-                      print("CONFIG ERROR: " + e)
-              else:
-                  print("Preset not found")
-              quit()
-          EOF
-          godot --headless -s /tmp/check_export.gd 2>&1 || true
-          
-          # Run export with verbose output using debug keystore (use --export since gradle_build_type is Debug)
-          godot --headless --export "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          # Run export with verbose output using debug keystore (--export-debug since gradle_build_type is Debug)
+          godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           EXPORT_EXIT_CODE=${PIPESTATUS[0]}
           
           # Print full log for debugging
