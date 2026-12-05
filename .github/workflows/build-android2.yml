@@ -71,7 +71,7 @@ jobs:
       - name: Configure Godot editor settings
         run: |
           mkdir -p ~/.config/godot
-          printf '[gd_resource type="EditorSettings" load_steps=1 format=3]\n\n[resource]\nexport/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"\nexport/android/android_sdk_path = "%s"\nexport/android/ndk_path = "%s"\nexport/android/debug_keystore = "res://keystores/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_password = "android"\nexport/android/debug_key_password = "android"\n' "${ANDROID_SDK_ROOT}" "${ANDROID_NDK_HOME}" > ~/.config/godot/editor_settings-4.2.tres
+          printf '[gd_resource type="EditorSettings" load_steps=1 format=3]\n\n[resource]\nexport/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"\nexport/android/android_sdk_path = "%s"\nexport/android/ndk_path = "%s"\nexport/android/debug_keystore = "/home/runner/.local/share/godot/keystores/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_password = "android"\nexport/android/debug_key_password = "android"\n' "${ANDROID_SDK_ROOT}" "${ANDROID_NDK_HOME}" > ~/.config/godot/editor_settings-4.2.tres
           cat ~/.config/godot/editor_settings-4.2.tres
 
       - name: Export Android APK
