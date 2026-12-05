@@ -114,7 +114,7 @@ jobs:
           EOF
           
           # Configure signing in build.gradle
-          cat >> app/build.gradle << EOF
+          cat >> app/build.gradle << 'EOF'
 
           android {
               signingConfigs {
