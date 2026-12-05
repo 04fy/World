@@ -54,6 +54,8 @@ jobs:
           mv ~/.local/share/godot/export_templates/4.3.stable/templates/* ~/.local/share/godot/export_templates/4.3.stable/
           rmdir ~/.local/share/godot/export_templates/4.3.stable/templates
           ls -la ~/.local/share/godot/export_templates/4.3.stable/
+          echo "=== Checking for Android templates ==="
+          ls -la ~/.local/share/godot/export_templates/4.3.stable/ | grep -i android
 
       - name: Configure Godot editor settings
         run: |
