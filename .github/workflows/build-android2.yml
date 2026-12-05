@@ -71,3 +71,82 @@ jobs:
           ls -la /usr/lib/jvm/ 2>&1 || true
           echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}"
           echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME}"
+
+      - name: Export and Verify Android APK
+        run: |
+          set -x
+          OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
+          echo "Exporting to: ${OUTPUT_PATH}"
+          
+          ls -la ~/.local/share/godot/export_templates/4.4.1.stable/ 2>&1 || true
+          
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT}"
+          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
+          export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+          
+          cat > /tmp/check_export.gd << 'END_SCRIPT'
+extends EditorExportPlatformAndroid
+
+func _ready():
+    var preset = EditorExportPlatformAndroid.get_preset_by_name("Android")
+    if preset:
+        var errors = get_config_errors(preset)
+        for e in errors:
+            print("CONFIG ERROR: " + e)
+        if errors.size() == 0:
+            print("No config errors found")
+    else:
+        print("Preset not found")
+    quit()
+END_SCRIPT
+          godot --headless -s /tmp/check_export.gd 2>&1 || true
+          
+          godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          EXPORT_EXIT_CODE=${PIPESTATUS[0]}
+          
+          cat export.log
+          
+          if [ $EXPORT_EXIT_CODE -ne 0 ]; then
+            echo "Godot export failed with exit code $EXPORT_EXIT_CODE"
+            exit $EXPORT_EXIT_CODE
+          fi
+          
+          ls -la "${OUTPUT_PATH}" 2>&1 || true
+          
+          if [ ! -f "${OUTPUT_PATH}" ]; then
+            echo "APK not at expected path, searching..."
+            find "${GITHUB_WORKSPACE}" -name "*.apk" -type f 2>/dev/null
+            for alt_path in \
+              "${GITHUB_WORKSPACE}/build/app-debug.apk" \
+              "${GITHUB_WORKSPACE}/app-release.apk" \
+              "${GITHUB_WORKSPACE}/build/app-release.apk" \
+              "${PWD}/app-debug.apk" \
+              "${PWD}/build/app-debug.apk"; do
+              if [ -f "$alt_path" ]; then
+                echo "Found APK at alternative location: $alt_path"
+                cp "$alt_path" "${OUTPUT_PATH}"
+                break
+              fi
+            done
+          fi
+          
+          if [ -f "${OUTPUT_PATH}" ]; then
+            ls -la "${OUTPUT_PATH}"
+            file "${OUTPUT_PATH}"
+            SIZE=$(stat -c%s "${OUTPUT_PATH}" 2>/dev/null || stat -f%z "${OUTPUT_PATH}" 2>/dev/null)
+            if [ "$SIZE" -lt 1024 ]; then
+              echo "APK too small ($SIZE bytes), export likely failed"
+              exit 1
+            fi
+            echo "APK verified successfully ($SIZE bytes)"
+          else
+            echo "ERROR: APK not found after export!"
+            exit 1
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app-debug.apk
+          retention-days: 30
