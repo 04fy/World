@@ -1,0 +1,120 @@
+name: Fix Package Name and Create Release
+
+on:
+  workflow_run:
+    workflows: ["Build Android APK 2"]
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+jobs:
+  fix-package:
+    name: Fix Package Name and Create Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-debug-apk
+          path: ${{ github.workspace }}/apk
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Fix package name
+        run: |
+          cd ${{ github.workspace }}/apk
+          ls -la
+          
+          # Find aapt2
+          AAPT2_PATH=$(find /usr/local/lib/android/sdk/build-tools -name "aapt2" -type f | head -1)
+          if [ -z "$AAPT2_PATH" ]; then
+            AAPT2_PATH=$(find /opt/android-sdk/build-tools -name "aapt2" -type f | head -1)
+          fi
+          if [ -z "$AAPT2_PATH" ]; then
+            AAPT2_PATH=$(find /home/runner/android-sdk/build-tools -name "aapt2" -type f | head -1)
+          fi
+          echo "Using aapt2: $AAPT2_PATH"
+          
+          # Check current package name
+          echo "Current package name:"
+          "$AAPT2_PATH" dump badging app-debug.apk 2>&1 | grep "package:"
+          
+          # Install apktool
+          sudo apt-get update && sudo apt-get install -y apktool openjdk-17-jdk-headless
+          
+          # Decode APK
+          apktool d -f -o apk_decoded app-debug.apk 2>&1 | tail -10
+          
+          # Update package name in AndroidManifest.xml
+          sed -i 's/package="org.godotengine.godot"/package="com.terragt.clone"/' apk_decoded/AndroidManifest.xml
+          
+          # Rebuild APK
+          apktool b apk_decoded -o app-fixed.apk 2>&1 | tail -10
+          
+          # Sign APK
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA256 \
+            -keystore ~/.local/share/godot/keystores/debug.keystore \
+            -storepass android -keypass android \
+            app-fixed.apk androiddebugkey 2>&1 | tail -5
+          
+          # Verify new package name
+          echo "New package name:"
+          "$AAPT2_PATH" dump badging app-fixed.apk 2>&1 | grep "package:"
+          
+          # Copy fixed APK
+          cp app-fixed.apk "${{ github.workspace }}/app-debug.apk"
+
+      - name: Create release package with README
+        run: |
+          mkdir -p ${{ github.workspace }}/release
+          cp ${{ github.workspace }}/app-debug.apk ${{ github.workspace }}/release/TerraGT-v1.0.0-debug.apk
+          cat > ${{ github.workspace }}/release/README.md << 'EOF'
+# TerraGT - Godot 4.x 3D Driving Game Prototype
+
+A Terra GT clone built with Godot 4.2.2 featuring real-world OSM roads, arcade car physics, and Android touch controls.
+
+## Features
+- **Real-world roads**: Overpass API integration (default: Meknes, Morocco)
+- **Arcade car physics**: CharacterBody3D-based, no flip-over on mobile
+- **Touch UI**: Left steer zone, right pedal zone, speedometer, reset, location search
+- **Location search**: Nominatim geocoding
+- **Landscape 1280x720**, gl_compatibility renderer
+
+## Installation
+```bash
+adb install TerraGT-v1.0.0-debug.apk
+```
+
+## Package
+- **Package name**: com.terragt.clone
+- **Min SDK**: 24 (Android 7.0)
+- **Target SDK**: 34
+- **Architecture**: arm64-v8a
+
+## Controls
+- **Left screen half**: Steering (drag left/right)
+- **Right screen half**: Accelerate (top) / Brake (bottom)
+- **Reset button**: Respawn car at start position
+- **Search button**: Change location via Nominatim
+
+## Built with
+- Godot 4.2.2
+- Android SDK 34
+- OpenJDK 17
+- GitHub Actions CI/CD
+
+## License
+MIT
+EOF
+          ls -la ${{ github.workspace }}/release/
+
+      - name: Upload release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: terragt-release
+          path: release/
+          retention-days: 30
