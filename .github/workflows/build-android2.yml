@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y wget unzip openjdk-17-jdk-headless
+          sudo apt-get install -y wget unzip openjdk-17-jdk-headless gradle
 
       - name: Setup Android SDK (use pre-installed)
         run: |
@@ -75,7 +75,7 @@ jobs:
       - name: Export and Verify Android APK
         run: |
           set -x
-          OUTPUT_PATH="${GITHUB_WORKSPACE}/app-release.apk"
+          OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
           echo "Exporting to: ${OUTPUT_PATH}"
           
           ls -la ~/.local/share/godot/export_templates/4.3.stable/ 2>&1 || true
@@ -94,7 +94,7 @@ jobs:
           godot --headless -s /tmp/check_all.gd 2>&1 || true
           
           echo "=== Validation 3: Try export with --verbose ==="
-          godot --headless --export-release "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           EXPORT_EXIT_CODE=${PIPESTATUS[0]}
           
           cat export.log
@@ -110,6 +110,8 @@ jobs:
             echo "APK not at expected path, searching..."
             find "${GITHUB_WORKSPACE}" -name "*.apk" -type f 2>/dev/null
             for alt_path in \
+              "${GITHUB_WORKSPACE}/build/outputs/apk/release/app-release.apk" \
+              "${GITHUB_WORKSPACE}/build/outputs/apk/debug/app-debug.apk" \
               "${GITHUB_WORKSPACE}/build/app-release.apk" \
               "${GITHUB_WORKSPACE}/app-release.apk" \
               "${GITHUB_WORKSPACE}/build/app-debug.apk" \
@@ -140,6 +142,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-apk
-          path: app-release.apk
+          name: app-debug-apk
+          path: app-debug.apk
           retention-days: 30
