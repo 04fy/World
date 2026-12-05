@@ -1,0 +1,231 @@
+name: Build Android APK 2
+
+on:
+  push:
+    branches: [main, master, kilo/morning-circuit-53u]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build Android Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget unzip openjdk-17-jdk-headless
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-34 build-tools;34.0.0 ndk;26.3.11579264
+
+      - name: Download Godot 4.2.2
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.2.2-stable/Godot_v4.2.2-stable_linux.x86_64.zip
+          unzip -q Godot_v4.2.2-stable_linux.x86_64.zip
+          chmod +x Godot_v4.2.2-stable_linux.x86_64
+          sudo mv Godot_v4.2.2-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Verify Godot installation
+        run: godot --version
+
+      - name: Download export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.2.2-stable/Godot_v4.2.2-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.2.2.stable
+          unzip -q Godot_v4.2.2-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.2.2.stable
+          mv ~/.local/share/godot/export_templates/4.2.2.stable/templates/* ~/.local/share/godot/export_templates/4.2.2.stable/
+          rmdir ~/.local/share/godot/export_templates/4.2.2.stable/templates
+          ls -la ~/.local/share/godot/export_templates/4.2.2.stable/
+
+      - name: Generate debug keystore
+        run: |
+          mkdir -p ~/.local/share/godot/keystores
+          if [ ! -f ~/.local/share/godot/keystores/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/.local/share/godot/keystores/debug.keystore \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000
+          fi
+          ls -la ~/.local/share/godot/keystores/
+
+      - name: Export PCK file
+        run: |
+          OUTPUT_PATH="${GITHUB_WORKSPACE}/game.pck"
+          echo "Exporting PCK to: ${OUTPUT_PATH}"
+
+          godot --headless --path "${GITHUB_WORKSPACE}" --export-pack "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          EXPORT_EXIT_CODE=${PIPESTATUS[0]}
+
+          cat export.log
+
+          if [ $EXPORT_EXIT_CODE -ne 0 ]; then
+            echo "Godot PCK export failed with exit code $EXPORT_EXIT_CODE"
+            exit $EXPORT_EXIT_CODE
+          fi
+
+          ls -la "${OUTPUT_PATH}"
+          SIZE=$(stat -c%s "${OUTPUT_PATH}" 2>/dev/null || stat -f%z "${OUTPUT_PATH}" 2>/dev/null)
+          if [ "$SIZE" -lt 1024 ]; then
+            echo "PCK too small ($SIZE bytes), export likely failed"
+            exit 1
+          fi
+          echo "PCK exported successfully ($SIZE bytes)"
+
+      - name: Extract Android source template
+        run: |
+          unzip -q ~/.local/share/godot/export_templates/4.2.2.stable/android_source.zip -d "${GITHUB_WORKSPACE}/android_build"
+          ls -la "${GITHUB_WORKSPACE}/android_build/"
+
+      - name: Copy PCK to Android project
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/android_build/app/src/main/assets"
+          cp "${GITHUB_WORKSPACE}/game.pck" "${GITHUB_WORKSPACE}/android_build/app/src/main/assets/game.pck"
+          ls -la "${GITHUB_WORKSPACE}/android_build/app/src/main/assets/"
+
+      - name: Configure Android project package and signing
+        run: |
+          cd "${GITHUB_WORKSPACE}/android_build"
+
+          # Update package name in build.gradle
+          sed -i 's/namespace "org.godotengine.godot"/namespace "com.terragt.clone"/' app/build.gradle
+          sed -i 's/applicationId "org.godotengine.godot"/applicationId "com.terragt.clone"/' app/build.gradle
+
+          # Configure signing in build.gradle
+          cat >> app/build.gradle << 'EOF'
+
+android {
+    signingConfigs {
+        debug {
+            storeFile file("/home/runner/.local/share/godot/keystores/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+    }
+}
+EOF
+
+          # Verify changes
+          grep -A 5 "namespace\|applicationId" app/build.gradle
+
+      - name: Build APK with Gradle
+        run: |
+          export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+          cd "${GITHUB_WORKSPACE}/android_build"
+
+          # Create local.properties with SDK/NDK paths
+          cat > local.properties << EOF
+          sdk.dir=${ANDROID_SDK_ROOT}
+          ndk.dir=${ANDROID_NDK_HOME}
+          EOF
+
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee gradle.log
+
+          # Find the built APK
+          find . -name "*.apk" -type f 2>/dev/null
+
+      - name: Copy APK to workspace
+        run: |
+          APK_PATH=$(find "${GITHUB_WORKSPACE}/android_build" -name "app-debug.apk" -type f | head -1)
+          if [ -z "$APK_PATH" ]; then
+            APK_PATH=$(find "${GITHUB_WORKSPACE}/android_build" -name "*.apk" -type f | head -1)
+          fi
+          echo "Found APK at: $APK_PATH"
+          cp "$APK_PATH" "${GITHUB_WORKSPACE}/app-debug.apk"
+
+      - name: Verify APK
+        run: |
+          ls -la "${GITHUB_WORKSPACE}/app-debug.apk"
+          file "${GITHUB_WORKSPACE}/app-debug.apk"
+          SIZE=$(stat -c%s "${GITHUB_WORKSPACE}/app-debug.apk" 2>/dev/null || stat -f%z "${GITHUB_WORKSPACE}/app-debug.apk" 2>/dev/null)
+          if [ "$SIZE" -lt 1024 ]; then
+            echo "APK too small ($SIZE bytes), build likely failed"
+            exit 1
+          fi
+          echo "APK verified successfully ($SIZE bytes)"
+
+      - name: Verify APK structure
+        run: |
+          AAPT2_PATH=$(find "${ANDROID_SDK_ROOT}/build-tools" -name "aapt2" -type f | head -1)
+          echo "Using aapt2: ${AAPT2_PATH}"
+          "${AAPT2_PATH}" dump badging "${GITHUB_WORKSPACE}/app-debug.apk" 2>&1 | head -30
+
+      - name: Create release package with README
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/release"
+          cp "${GITHUB_WORKSPACE}/app-debug.apk" "${GITHUB_WORKSPACE}/release/TerraGT-v1.0.0-debug.apk"
+          cat > "${GITHUB_WORKSPACE}/release/README.md" << 'EOF'
+# TerraGT - Godot 4.x 3D Driving Game Prototype
+
+A Terra GT clone built with Godot 4.2.2 featuring real-world OSM roads, arcade car physics, and Android touch controls.
+
+## Features
+- **Real-world roads**: Overpass API integration (default: Meknes, Morocco)
+- **Arcade car physics**: CharacterBody3D-based, no flip-over on mobile
+- **Touch UI**: Left steer zone, right pedal zone, speedometer, reset, location search
+- **Location search**: Nominatim geocoding
+- **Landscape 1280x720**, gl_compatibility renderer
+
+## Installation
+```bash
+adb install TerraGT-v1.0.0-debug.apk
+```
+
+## Package
+- **Package name**: com.terragt.clone
+- **Min SDK**: 24 (Android 7.0)
+- **Target SDK**: 34
+- **Architecture**: arm64-v8a
+
+## Controls
+- **Left screen half**: Steering (drag left/right)
+- **Right screen half**: Accelerate (top) / Brake (bottom)
+- **Reset button**: Respawn car at start position
+- **Search button**: Change location via Nominatim
+
+## Built with
+- Godot 4.2.2
+- Android SDK 34 / NDK 26
+- OpenJDK 17
+- GitHub Actions CI/CD
+
+## License
+MIT
+EOF
+          ls -la "${GITHUB_WORKSPACE}/release/"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app-debug.apk
+          retention-days: 30
+
+      - name: Upload release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: terragt-release
+          path: release/
+          retention-days: 30
