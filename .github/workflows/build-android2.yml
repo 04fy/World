@@ -49,6 +49,22 @@ jobs:
           rmdir ~/.local/share/godot/export_templates/4.2.2.stable/templates
           ls -la ~/.local/share/godot/export_templates/4.2.2.stable/
 
+      - name: Generate debug keystore
+        run: |
+          mkdir -p ~/.local/share/godot/keystores
+          if [ ! -f ~/.local/share/godot/keystores/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/.local/share/godot/keystores/debug.keystore \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000
+          fi
+          ls -la ~/.local/share/godot/keystores/
+
       - name: Export PCK file
         run: |
           OUTPUT_PATH="${GITHUB_WORKSPACE}/game.pck"
