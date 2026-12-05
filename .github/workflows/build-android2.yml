@@ -87,13 +87,26 @@ jobs:
           export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
           
           # Try multiple validation approaches
-          echo "=== Validation 1: Direct config error check ==="
-          printf 'extends EditorExportPlatformAndroid\n\nfunc _ready():\n    var preset = EditorExportPlatformAndroid.get_preset_by_name("Android")\n    if preset:\n        var errors = get_config_errors(preset)\n        for e in errors:\n            print("CONFIG ERROR: " + e)\n        if errors.size() == 0:\n            print("No config errors found")\n    else:\n        print("Preset not found")\n    quit()\n' > /tmp/check_export.gd
+          echo "=== Validation: Get actual config errors ==="
+          cat > /tmp/check_export.gd << 'END_SCRIPT'
+extends EditorPlugin
+
+func _ready():
+    var editor_interface = EditorInterface.get_editor_interface()
+    var export_plugin = editor_interface.get_export_plugin()
+    var preset = export_plugin.get_export_preset_by_name("Android")
+    if preset:
+        var platform = EditorExportPlatformAndroid.new()
+        var errors = platform.get_config_errors(preset)
+        for e in errors:
+            print("CONFIG ERROR: " + e)
+        if errors.size() == 0:
+            print("No config errors found")
+    else:
+        print("Preset not found")
+    quit()
+END_SCRIPT
           godot --headless -s /tmp/check_export.gd 2>&1 || true
-          
-          echo "=== Validation 2: List all presets ==="
-          printf 'extends EditorExportPlatform\n\nfunc _ready():\n    var presets = EditorExportPlatform.get_export_presets()\n    for p in presets:\n        print("Preset: " + p.get_name() + " platform: " + p.get_platform())\n        var errors = get_config_errors(p)\n        for e in errors:\n            print("  ERROR: " + e)\n    quit()\n' > /tmp/check_all.gd
-          godot --headless -s /tmp/check_all.gd 2>&1 || true
           
           echo "=== Validation 3: Try export with --verbose ==="
           godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
