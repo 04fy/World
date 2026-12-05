@@ -69,9 +69,15 @@ jobs:
         run: |
           mkdir -p ~/.config/godot
           # Find the correct Java path with bin directory
-          JAVA_PATH=$(find /usr/lib/jvm -name "bin" -path "*java*17*" -type d | head -1 | sed 's|/bin$||')
+          echo "Available JVMs:"
+          ls -la /usr/lib/jvm/
+          
+          JAVA_PATH=$(find /usr/lib/jvm -name "javac" -type f 2>/dev/null | head -1 | sed 's|/bin/javac$||')
           if [ -z "$JAVA_PATH" ]; then
-            JAVA_PATH="/usr/lib/jvm/java-17-openjdk-amd64"
+            JAVA_PATH=$(ls -d /usr/lib/jvm/*/ 2>/dev/null | head -1 | sed 's|/$||')
+          fi
+          if [ -z "$JAVA_PATH" ]; then
+            JAVA_PATH="/usr/lib/jvm/default-java"
           fi
           echo "Using Java path: $JAVA_PATH"
           ls -la "$JAVA_PATH/"
@@ -84,12 +90,16 @@ jobs:
           export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT}"
           export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
           # Find the correct Java path with bin directory
-          JAVA_PATH=$(find /usr/lib/jvm -name "bin" -path "*java*17*" -type d | head -1 | sed 's|/bin$||')
+          JAVA_PATH=$(find /usr/lib/jvm -name "javac" -type f 2>/dev/null | head -1 | sed 's|/bin/javac$||')
           if [ -z "$JAVA_PATH" ]; then
-            JAVA_PATH="/usr/lib/jvm/java-17-openjdk-amd64"
+            JAVA_PATH=$(ls -d /usr/lib/jvm/*/ 2>/dev/null | head -1 | sed 's|/$||')
+          fi
+          if [ -z "$JAVA_PATH" ]; then
+            JAVA_PATH="/usr/lib/jvm/default-java"
           fi
           export JAVA_HOME="$JAVA_PATH"
           echo "Using JAVA_HOME: $JAVA_HOME"
+          ls -la "$JAVA_HOME/"
           
           OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
           echo "Exporting to: ${OUTPUT_PATH}"
