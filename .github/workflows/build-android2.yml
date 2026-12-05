@@ -83,7 +83,7 @@ jobs:
           OUTPUT_PATH="${GITHUB_WORKSPACE}/app-debug.apk"
           echo "Exporting to: ${OUTPUT_PATH}"
           
-          godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
+          godot --headless --path "${GITHUB_WORKSPACE}" --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
           EXPORT_EXIT_CODE=${PIPESTATUS[0]}
           
           cat export.log
