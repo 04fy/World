@@ -58,14 +58,7 @@ jobs:
       - name: Configure Godot editor settings
         run: |
           mkdir -p ~/.config/godot
-          cat > ~/.config/godot/editor_settings-4.4.tres << 'SETTINGS_EOF'
-[gd_resource type="EditorSettings" load_steps=1 format=3]
-
-[resource]
-export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
-export/android/android_sdk_path = "${ANDROID_SDK_ROOT}"
-export/android/ndk_path = "${ANDROID_NDK_HOME}"
-SETTINGS_EOF
+          printf '[gd_resource type="EditorSettings" load_steps=1 format=3]\n\n[resource]\nexport/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"\nexport/android/android_sdk_path = "%s"\nexport/android/ndk_path = "%s"\n' "${ANDROID_SDK_ROOT}" "${ANDROID_NDK_HOME}" > ~/.config/godot/editor_settings-4.4.tres
           cat ~/.config/godot/editor_settings-4.4.tres
 
       - name: Verify Android SDK/NDK paths
@@ -91,7 +84,7 @@ SETTINGS_EOF
           export ANDROID_NDK_HOME="${ANDROID_NDK_HOME}"
           export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
           
-          cat > /tmp/check_export.gd << 'CHECK_EOF'
+          cat > /tmp/check_export.gd << 'END_SCRIPT'
 extends EditorExportPlatformAndroid
 
 func _ready():
@@ -105,7 +98,7 @@ func _ready():
     else:
         print("Preset not found")
     quit()
-CHECK_EOF
+END_SCRIPT
           godot --headless -s /tmp/check_export.gd 2>&1 || true
           
           godot --headless --export-debug "Android" "${OUTPUT_PATH}" --verbose 2>&1 | tee export.log
