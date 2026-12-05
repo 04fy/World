@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y wget unzip openjdk-17-jdk-headless aapt2
+          sudo apt-get install -y wget unzip openjdk-17-jdk-headless
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -85,13 +85,21 @@ jobs:
           # Copy template to output
           cp "${TEMPLATE_APK}" "${OUTPUT_APK}"
           
+          # Find aapt2 from Android SDK build-tools
+          AAPT2_PATH=$(find "${ANDROID_SDK_ROOT}/build-tools" -name "aapt2" -type f | head -1)
+          if [ -z "${AAPT2_PATH}" ]; then
+            echo "aapt2 not found in Android SDK"
+            exit 1
+          fi
+          echo "Using aapt2: ${AAPT2_PATH}"
+          
           # Embed PCK into APK using aapt2
           # The PCK needs to be added as assets/game.pck
-          aapt2 add "${OUTPUT_APK}" "${GITHUB_WORKSPACE}/game.pck" --dir assets/game.pck 2>&1 | tee aapt.log
+          "${AAPT2_PATH}" add "${OUTPUT_APK}" "${GITHUB_WORKSPACE}/game.pck" --dir assets/game.pck 2>&1 | tee aapt.log
           
           # Verify APK
           ls -la "${OUTPUT_APK}"
-          aapt2 dump badging "${OUTPUT_APK}" 2>&1 | head -20
+          "${AAPT2_PATH}" dump badging "${OUTPUT_APK}" 2>&1 | head -20
           
           SIZE=$(stat -c%s "${OUTPUT_APK}" 2>/dev/null || stat -f%z "${OUTPUT_APK}" 2>/dev/null)
           if [ "$SIZE" -lt 1024 ]; then
